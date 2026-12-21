@@ -1,7 +1,10 @@
-* @DeliveryFleetX/root-maintainers
-/turtlebot/ @DeliveryFleetX/turtlebot-owners @DeliveryFleetX/root-maintainers
-/firmware/ @DeliveryFleetX/firmware-owners @DeliveryFleetX/root-maintainers
-/rover/ @DeliveryFleetX/rover-owners @DeliveryFleetX/root-maintainers
-/kiosk-server/ @DeliveryFleetX/kiosk-server-owners @DeliveryFleetX/root-maintainers
+# Reviews are optional: owners merge their own PRs, and push rulesets keep
+# each folder to its team. Module folders list only their own team, so a PR
+# requests no review from anyone else. shared/ and .github/ still request a
+# review from root-maintainers, since changes there affect everyone.
+/turtlebot/ @DeliveryFleetX/turtlebot-owners
+/firmware/ @DeliveryFleetX/firmware-owners
+/rover/ @DeliveryFleetX/rover-owners
+/kiosk-server/ @DeliveryFleetX/kiosk-server-owners
 /shared/ @DeliveryFleetX/root-maintainers
 /.github/ @DeliveryFleetX/root-maintainers
