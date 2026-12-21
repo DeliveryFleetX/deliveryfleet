@@ -1,0 +1,7 @@
+* @DeliveryFleetX/root-maintainers
+/turtlebot/ @DeliveryFleetX/turtlebot-owners @DeliveryFleetX/root-maintainers
+/firmware/ @DeliveryFleetX/firmware-owners @DeliveryFleetX/root-maintainers
+/rover/ @DeliveryFleetX/rover-owners @DeliveryFleetX/root-maintainers
+/kiosk-server/ @DeliveryFleetX/kiosk-server-owners @DeliveryFleetX/root-maintainers
+/shared/ @DeliveryFleetX/root-maintainers
+/.github/ @DeliveryFleetX/root-maintainers
