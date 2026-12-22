@@ -1,10 +1,13 @@
-# Reviews are optional: owners merge their own PRs, and push rulesets keep
-# each folder to its team. Module folders list only their own team, so a PR
-# requests no review from anyone else. shared/ and .github/ still request a
-# review from root-maintainers, since changes there affect everyone.
+# Module teams may merge their own pull requests.
+# shared/, docs/ and README.md are open to all writers without review.
+# The main ruleset requires a root maintainer's approval for repository settings.
 /turtlebot/ @DeliveryFleetX/turtlebot-owners
 /firmware/ @DeliveryFleetX/firmware-owners
 /rover/ @DeliveryFleetX/rover-owners
 /kiosk-server/ @DeliveryFleetX/kiosk-server-owners
-/shared/ @DeliveryFleetX/root-maintainers
 /.github/ @DeliveryFleetX/root-maintainers
+/.claude/ @DeliveryFleetX/root-maintainers
+/.gitignore @DeliveryFleetX/root-maintainers
+/.gitattributes @DeliveryFleetX/root-maintainers
+/.gitmodules @DeliveryFleetX/root-maintainers
+/.editorconfig @DeliveryFleetX/root-maintainers
