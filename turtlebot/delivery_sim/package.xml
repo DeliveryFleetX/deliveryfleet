@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>delivery_sim</name>
+  <version>0.1.0</version>
+  <description>Gazebo simulation launch for the indoor delivery TurtleBot (development PC only)</description>
+  <maintainer email="dev.nohhj@gmail.com">WhatTheHJ</maintainer>
+  <license>TODO: License declaration</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <!-- 시뮬레이터는 개발 PC 에만 필요하므로 터틀봇 본체용 delivery_bringup 과 나눈다 -->
+  <exec_depend>delivery_bringup</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>turtlebot3_gazebo</exec_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

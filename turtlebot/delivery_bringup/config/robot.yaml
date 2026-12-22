@@ -1,0 +1,69 @@
+# 장비나 환경이 바뀌면 이 파일만 고친다. launch 파일은 이 값을 읽기만 한다.
+# 기능은 이 파일의 값으로 켜고 끈다. 한 번만 바꿀 때는 실행 명령 뒤에 '이름:=값' 을 붙인다.
+# 내 PC 만 다르게 쓸 때는 파일을 복사해 고친 뒤 export DELIVERY_CONFIG=<복사한 파일의 절대 경로>
+
+# ===== 프로필 (시뮬레이션 / 실물) =====
+# 이 파일을 고치지 않고 PC 마다 env.local.sh 에서 고른다: export DELIVERY_PROFILE=real
+# 터틀봇 본체에서는 real, 시뮬레이션만 하는 PC 는 sim.
+profile: sim
+profiles:                  # 고른 프로필의 값이 아래 같은 이름의 값을 덮어쓴다
+  sim:
+    use_sim_time: true
+  real:
+    use_sim_time: false
+
+use_sim_time: false        # 프로필이 정한다. 여기 값은 쓰이지 않는다
+
+# ===== 로봇 =====
+robot_model: burger        # burger / waffle / waffle_pi
+namespace: ''              # 여러 대를 함께 쓸 때 로봇마다 다르게 (예: tb1). 비우면 끔. 시뮬레이션은 지원 안 함
+rviz: true                 # RViz 를 띄울지. 화면 없는 터틀봇에서 Nav2 를 돌릴 때는 false
+
+base:                      # TurtleBot3 본체 (OpenCR 보드)
+  usb_port: /dev/ttyACM0
+
+# ===== 라이다 =====
+lidar:
+  use: c1                  # 아래 drivers 중 실제로 쓸 라이다 이름
+  drivers:
+    c1:                    # RPLIDAR C1 (따로 장착)
+      package: sllidar_ros2
+      launch_file: sllidar_c1_launch.py
+      frame_id: laser
+      arguments:           # 드라이버 launch 에 그대로 전달된다 (이름은 드라이버마다 다름)
+        serial_port: /dev/ttyUSB0
+        serial_baudrate: 460800
+        frame_id: laser
+      mount:               # base_link 에서 본 라이다 위치 (m, rad). 실물 장착 후 실측해서 고친다
+        x: -0.032          # 지금 값은 기본 LDS 자리 기준 추정값
+        y: 0.0
+        z: 0.172
+        yaw: 0.0
+    lds02:                 # TurtleBot3 기본 라이다 (LDS-02)
+      package: ld08_driver
+      launch_file: ld08.launch.py
+      frame_id: base_scan  # TurtleBot3 URDF 에 이미 있는 좌표계라 mount 가 필요 없다
+      arguments:
+        frame_id: base_scan
+
+# ===== 지도 (delivery_navigation) =====
+maps:
+  default: ''              # navigation 실행 때 map:= 을 주지 않으면 쓸 지도 이름
+  files:                   # 이름: 파일. 상대 경로는 delivery_navigation/maps/ 기준
+    floor1: floor1.yaml
+    floor6: floor6.yaml
+
+# ===== 시뮬레이션 (delivery_sim) =====
+simulation:                # Gazebo Harmonic (turtlebot3_gazebo)
+  package: turtlebot3_gazebo
+  launch_file: turtlebot3_world.launch.py
+  arguments:
+    x_pose: -2.0
+    y_pose: -0.5
+
+# ===== SLAM / Nav2 (delivery_navigation) =====
+slam:
+  params_file: ''          # 비우면 slam_toolbox 기본값
+
+navigation:
+  params_file: ''          # 비우면 robot_model 에 맞는 TurtleBot3 기본값
