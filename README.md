@@ -27,9 +27,32 @@
 
 합친 뒤에는 GitHub가 작업용 브랜치를 자동으로 삭제해요.
 
-## 저장소 설정을 바꿀 때
+## 저장소 관리자는 무슨 일을 하나요?
 
-아래 항목은 저장소 관리자만 수정할 수 있어요. PR을 합치려면 **다른 관리자 한 명의 승인**이 필요해요.
+**snowflake-rider와 WhatTheHJ**가 저장소 관리자(`root-maintainers`)예요. 두 사람은 팀 전체에 영향을 주는 일을 함께 맡아요.
 
-- `.github/`, `.claude/` 폴더
-- 저장소 최상위에 있는 `.gitignore`, `.gitattributes`, `.gitmodules`, `.editorconfig`
+- 새 팀원을 추가하고, 팀원별 담당 폴더와 수정 권한을 관리해요.
+- `main`을 보호하는 규칙과 PR을 합치는 규칙을 관리해요.
+- 코드가 잘 빌드되는지, 테스트를 통과하는지 자동으로 확인하는 작업을 관리해요.
+- 각자 만든 기능을 연결할 때 문제가 생기면 담당자들과 함께 해결해요.
+- 배포할 버전을 정하고, 문제가 생기면 필요에 따라 변경 내용을 되돌려요.
+
+## 설정 파일을 바꿀 때는 누가 승인하나요?
+
+아래 파일과 폴더는 관리자만 수정할 수 있어요. **한 사람이 PR을 올리면 다른 한 사람이 내용을 확인하고 승인해요.**
+
+- `.github/`, `.claude/` 폴더 안의 파일
+- 저장소 맨 위에 있는 `.gitignore`, `.gitattributes`, `.gitmodules`, `.editorconfig`
+
+| PR을 올린 사람 | 승인할 사람 |
+|---|---|
+| snowflake-rider | WhatTheHJ |
+| WhatTheHJ | snowflake-rider |
+
+1. PR을 올린 관리자가 어떤 설정을 왜 바꾸는지 적어요.
+2. 다른 관리자가 **Files changed**에서 변경 내용을 확인해요. 문제가 없으면 **Review changes** → **Approve** → **Submit review**를 눌러요.
+3. 승인이 끝나면 **두 관리자 중 누구나** **Squash and merge**로 PR을 합칠 수 있어요.
+
+예를 들어 `docs/`의 문서만 고치면 바로 합칠 수 있어요. 같은 PR에 `.github/` 파일도 들어 있으면 관리자 승인이 필요해요.
+
+GitHub의 **Settings** 화면에서 직접 바꾸는 팀원 권한이나 브랜치 보호 규칙에는 이 PR 승인 절차가 적용되지 않아요.
