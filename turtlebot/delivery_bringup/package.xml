@@ -1,0 +1,34 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>delivery_bringup</name>
+  <version>0.1.0</version>
+  <description>TurtleBot3 base and lidar bringup, and shared configuration for the indoor delivery TurtleBot</description>
+  <maintainer email="dev.nohhj@gmail.com">WhatTheHJ</maintainer>
+  <license>TODO: License declaration</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <buildtool_depend>ament_cmake_python</buildtool_depend>
+
+  <!-- 터틀봇 본체에 설치하는 패키지. 본체 실행과 라이다, 공용 설정(config/robot.yaml)만 둔다.
+       SLAM/Nav2 는 delivery_navigation, 시뮬레이터는 delivery_sim 에 둔다.
+       (Jazzy 의 nav2_bringup 이 Gazebo 연동 패키지에 의존해 함께 두면 본체에 Gazebo 가 설치된다)
+       sllidar_ros2 는 apt 에 없어 소스로 받는다 (docs/setup/turtlebot.md) -->
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
+
+  <!-- 본체: 모터 보드, 로봇 모델, 기본 라이다 드라이버 -->
+  <exec_depend>turtlebot3_bringup</exec_depend>
+  <exec_depend>turtlebot3_node</exec_depend>
+  <exec_depend>ld08_driver</exec_depend>
+
+  <!-- lidar.launch.py 의 확인용 화면 -->
+  <exec_depend>rviz2</exec_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>
