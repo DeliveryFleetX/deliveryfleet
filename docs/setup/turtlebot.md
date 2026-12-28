@@ -1,6 +1,17 @@
 # 터틀봇 개발 환경 설치 (Ubuntu 24.04 + ROS 2 Jazzy)
 
-터틀봇과 개발 PC 모두 Ubuntu 24.04, ROS 2 Jazzy 를 쓴다. 시뮬레이터는 Gazebo Harmonic(`gz sim`)이다.
+터틀봇과 조종 PC 모두 Ubuntu 24.04, ROS 2 Jazzy 사용
+
+## 요약
+
+| 기기 | 언제 | 해야 할 것 |
+| --- | --- | --- |
+| **터틀봇** (라즈베리파이) | 처음 한 번 | `bringup.sh` 실행 |
+| | 실행할 때마다 | `cd ~/ros2_ws/src/deliveryfleet/turtlebot` 후<br>`./bringup.sh` (본체 + 라이다)<br>`./bringup.sh slam` (+ SLAM, 지도 만들기)<br>`./bringup.sh nav map:=floor6` (+ Nav2, 자율주행) |
+| **조종 PC** (Ubuntu 24.04 또는 WSL) | 처음 한 번 | ROS 2 와 패키지 설치 (1, 2장), 저장소 받기와 `env.sh` 등록 (3장) |
+| | 실행할 때마다 | RViz: `ros2 run rviz2 rviz2 -d /opt/ros/jazzy/share/nav2_bringup/rviz/nav2_default_view.rviz`<br>키보드 조종: `ros2 run turtlebot3_teleop teleop_keyboard`<br>지도 저장: `ros2 run nav2_map_server map_saver_cli -f ~/floor1 --ros-args -p save_map_timeout:=20.0` |
+
+두 기기의 `ROS_DOMAIN_ID`(41)와 Wi-Fi 가 같아야 서로 보인다. 자세한 실행 방법은 [turtlebot/README.md](../../turtlebot/README.md)의 실행 참고.
 
 ## 1. ROS 2 Jazzy
 
@@ -30,34 +41,47 @@ rosdep update
 여기서는 큰 패키지만 미리 받아 둔다.
 
 ```bash
-# 개발 PC: Nav2, SLAM, Gazebo Harmonic 까지
+# 조종 PC: Nav2(RViz 설정), SLAM, TurtleBot3(키보드 조종)
 sudo apt install -y ros-jazzy-navigation2 ros-jazzy-nav2-bringup \
   ros-jazzy-slam-toolbox ros-jazzy-turtlebot3 \
   ros-jazzy-turtlebot3-simulations
-
-# 터틀봇: 본체와 라이다만. Nav2 와 Gazebo 는 설치하지 않는다
-sudo apt install -y ros-jazzy-turtlebot3-bringup ros-jazzy-ld08-driver
 ```
 
-## 3. 저장소 받기와 환경 변수
+터틀봇(라즈베리파이)은 1, 2장을 하지 않아도 된다. `turtlebot/bringup.sh`가 처음 실행될 때
+ROS 2(ros-base), 본체·라이다·SLAM·Nav2 의존성, 라이다 드라이버를 설치한다.
 
-저장소는 워크스페이스의 `src/` 아래에 받는다. 저장소 폴더 이름은 `deliveryfleet`이다.
+## 3. 저장소 받기와 환경 변수
 `env.sh`의 내용은 [turtlebot/README.md](../../turtlebot/README.md) 참고.
+
 
 ```bash
 mkdir -p ~/ros2_ws/src && cd ~/ros2_ws/src
 git clone https://github.com/DeliveryFleetX/deliveryfleet.git
+```
 
+조종 PC 는 환경 변수를 `~/.bashrc`에 등록한다. 터틀봇은 `bringup.sh`가 알아서 불러오므로 하지 않아도 된다.
+
+```bash
 echo 'source /opt/ros/jazzy/setup.bash' >> ~/.bashrc
 echo 'source ~/ros2_ws/src/deliveryfleet/turtlebot/env.sh' >> ~/.bashrc
 source ~/.bashrc
 ```
 
+터틀봇은 여기까지 하고 실행한다. 처음에는 설치 때문에 오래 걸리고 sudo 비밀번호를 묻는다.
+
+```bash
+cd ~/ros2_ws/src/deliveryfleet/turtlebot
+./bringup.sh
+```
+
+`dialout` 그룹에 추가했다는 메시지가 나오면 SSH 를 다시 접속한 뒤 한 번 더 실행한다.
+실행 방법은 [turtlebot/README.md](../../turtlebot/README.md)의 실행 참고.
+
 ## 4. 라이다 (RPLIDAR C1)
 
 apt 의 `rplidar_ros`에는 C1 용 launch 가 없어서 Slamtec 공식 드라이버를 소스로 빌드한다.
-이 저장소 안이 아니라 워크스페이스의 `src/`에 나란히 받는다. 빌드 명령이 이 폴더를 포함하므로
-시뮬레이션만 하는 PC 에도 받아 둔다.
+이 저장소 안이 아니라 워크스페이스의 `src/`에 나란히 받는다. 터틀봇은 `bringup.sh`가 받는다.
+조종 PC 는 빌드 명령이 이 폴더를 포함하므로 받아 둔다.
 
 ```bash
 cd ~/ros2_ws/src
@@ -72,16 +96,3 @@ sudo usermod -aG dialout $USER   # 다시 로그인해야 적용됨
 ls -l /dev/ttyUSB*
 ```
 
-### WSL2 에서 USB 연결
-
-Windows PowerShell(관리자)에서 [usbipd-win](https://github.com/dorssel/usbipd-win)을 설치하고 라이다를 넘긴다.
-`attach`는 USB를 다시 꽂을 때마다 필요하다.
-
-```powershell
-winget install usbipd
-usbipd list
-usbipd bind --busid <BUSID>
-usbipd attach --wsl Ubuntu-24.04 --busid <BUSID>
-```
-
-WSL 에서 `/dev/ttyUSB0`이 안 보이면 `sudo modprobe cp210x`를 실행한다.

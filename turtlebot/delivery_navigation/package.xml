@@ -9,7 +9,9 @@
 
   <buildtool_depend>ament_cmake</buildtool_depend>
 
-  <!-- 개발 PC 에서 실행한다. 설정은 delivery_bringup 의 config/robot.yaml 을 함께 쓴다 -->
+  <!-- 터틀봇(라즈베리파이)에서 bringup.launch.py 로 본체와 함께 실행한다.
+       설정은 delivery_bringup 의 config/robot.yaml 을 함께 쓴다.
+       rviz2, turtlebot3_teleop 은 조종 PC 용이라 터틀봇의 bringup.sh 는 설치하지 않는다 -->
   <exec_depend>delivery_bringup</exec_depend>
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>
