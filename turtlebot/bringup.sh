@@ -8,7 +8,7 @@
 #   ./bringup.sh --build slam    빌드를 무조건 다시 한다
 #
 # 뒤에 붙인 '이름:=값' 은 launch 인자로 그대로 넘어간다 (예: serial_port:=/dev/ttyUSB1).
-# 저장소는 <워크스페이스>/src/deliveryfleet 에 있어야 한다. 다르면 DELIVERY_WS=<워크스페이스> 로 지정.
+# 저장소는 어디에 받아도 된다. 빌드 결과는 ~/ros2_ws 에 둔다 (<워크스페이스>/src 안에 받았으면 그 워크스페이스).
 # 처음 실행할 때 sudo 비밀번호를 물을 수 있다 (apt 설치, dialout 그룹 추가).
 set -eo pipefail
 
@@ -42,8 +42,17 @@ done
 # ---------- 경로 ----------
 turtlebot_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 repo_dir=$(dirname "$turtlebot_dir")
-ws_dir=${DELIVERY_WS:-$(cd "$repo_dir/../.." && pwd)}
-[ -d "$ws_dir/src" ] || die "워크스페이스를 찾지 못했습니다: $ws_dir/src 가 없습니다. DELIVERY_WS=<워크스페이스> 로 지정하세요."
+# 워크스페이스: DELIVERY_WS > 저장소가 <ws>/src/ 안에 있으면 그 <ws> > ~/ros2_ws
+# 저장소가 워크스페이스 밖에 있어도 된다 (빌드할 때 --base-paths 로 저장소를 직접 가리킨다)
+if [ -n "${DELIVERY_WS:-}" ]; then
+  ws_dir=$DELIVERY_WS
+elif [ "$(basename "$(dirname "$repo_dir")")" = src ]; then
+  ws_dir=$(dirname "$(dirname "$repo_dir")")
+else
+  ws_dir=$HOME/ros2_ws
+fi
+mkdir -p "$ws_dir/src" || die "워크스페이스 폴더를 만들 수 없습니다: $ws_dir/src"
+ws_dir=$(cd "$ws_dir" && pwd)
 sllidar_dir=$ws_dir/src/sllidar_ros2
 packages=("$turtlebot_dir/delivery_bringup" "$turtlebot_dir/delivery_navigation" "$sllidar_dir")
 

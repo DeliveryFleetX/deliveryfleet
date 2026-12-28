@@ -59,6 +59,8 @@ mkdir -p ~/ros2_ws/src && cd ~/ros2_ws/src
 git clone https://github.com/DeliveryFleetX/deliveryfleet.git
 ```
 
+터틀봇은 다른 곳(예: `~/deliveryfleet`)에 받아도 된다. 그때 `bringup.sh`는 빌드 결과를 `~/ros2_ws`에 둔다.
+
 조종 PC 는 환경 변수를 `~/.bashrc`에 등록한다. 터틀봇은 `bringup.sh`가 알아서 불러오므로 하지 않아도 된다.
 
 ```bash
