@@ -23,7 +23,10 @@ def generate_launch_description():
         Node(
             package='turtlebot3_node',
             executable='turtlebot3_ros',
-            parameters=[share('turtlebot3_bringup', 'param', model + '.yaml')],
+            # turtlebot3_node 2.4 부터 namespace 파라미터가 필수다. 좌표계 이름에 접두어를 붙이지 않도록
+            # 비워 둔다 (namespace 는 in_namespace 가 노드에 붙인다)
+            parameters=[share('turtlebot3_bringup', 'param', model + '.yaml'),
+                        {'namespace': ''}],
             arguments=['-i', LaunchConfiguration('usb_port')],
             output='screen'),
         *lidar_actions(config),
