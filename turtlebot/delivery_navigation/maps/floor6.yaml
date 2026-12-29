@@ -1,4 +1,4 @@
-image: hallway.pgm
+image: floor6.pgm
 mode: trinary
 resolution: 0.050
 origin: [-16.396, -4.237, 0]
