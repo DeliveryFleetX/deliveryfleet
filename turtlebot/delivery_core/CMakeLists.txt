@@ -7,12 +7,14 @@ endif()
 
 # find dependencies
 find_package(ament_cmake REQUIRED)
+find_package(action_msgs REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(sensor_msgs REQUIRED)
 
 add_executable(core_node
   src/main.cpp
   src/core_node.cpp
+  src/state_machine.cpp
   src/telemetry.cpp)
 target_include_directories(core_node PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -20,6 +22,7 @@ target_include_directories(core_node PUBLIC
 target_compile_features(core_node PUBLIC c_std_99 cxx_std_17)  # Require C99 and C++17
 ament_target_dependencies(
   core_node
+  "action_msgs"
   "rclcpp"
   "sensor_msgs"
 )

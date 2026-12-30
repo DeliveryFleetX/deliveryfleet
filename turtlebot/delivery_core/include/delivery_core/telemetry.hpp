@@ -17,7 +17,8 @@ struct Telemetry
 {
   std::string robot_id;
   std::optional<Battery> battery;   
-  // TODO:: pose, velocity, state 
+  std::string state;   // state_machine.hpp 
+  // TODO:: pose, velocity
 };
 
 std::string to_json(const Telemetry & telemetry, const std::string & timestamp);

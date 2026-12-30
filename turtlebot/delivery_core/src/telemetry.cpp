@@ -80,7 +80,7 @@ std::string to_json(const Telemetry & telemetry, const std::string & timestamp)
       << ",\"battery\":" << battery_json(telemetry.battery)
       << ",\"pose\":null"       // 추가 예정
       << ",\"velocity\":null"   // 추가 예정
-      << ",\"state\":null"      // 추가 예정
+      << ",\"state\":" << quoted(telemetry.state)
       << "}";
   return out.str();
 }
