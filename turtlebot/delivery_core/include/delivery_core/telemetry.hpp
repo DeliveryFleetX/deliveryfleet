@@ -13,11 +13,26 @@ struct Battery
   float voltage{0.0F};   // V
 };
 
+struct Pose 
+{
+  double x{0.0};     
+  double y{0.0};     
+  double yaw{0.0};   
+};
+
+struct Velocity
+{
+  double linear{0.0};    // m/s
+  double angular{0.0};   // rad/s
+};
+
 struct Telemetry
 {
   std::string robot_id;
   std::optional<Battery> battery;   
-  // TODO:: pose, velocity, state 
+  std::optional<Pose> pose;         // 현재 위치와 바라보는 방향
+  std::optional<Velocity> velocity; // 속도
+  std::string state;   // state_machine.hpp 
 };
 
 std::string to_json(const Telemetry & telemetry, const std::string & timestamp);
