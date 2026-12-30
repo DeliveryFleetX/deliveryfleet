@@ -1,0 +1,23 @@
+# elevator_exit_node 설정. 좌표는 모두 지도(map) 기준, 단위 m / rad
+# 실행: ros2 launch delivery_core elevator_exit.launch.py
+elevator_exit_node:
+  ros__parameters:
+    # 목적지. 좌표가 정해지면 .nan 을 바꾼다. 실행할 때 goal_x:=3.0 처럼 주면 그 값을 쓴다
+    goal_x: .nan
+    goal_y: .nan
+    goal_yaw: 0.0
+
+    # 엘리베이터 문의 양 끝 (순서는 상관없다)
+    door_x1: .nan
+    door_y1: .nan
+    door_x2: .nan
+    door_y2: .nan
+
+    # 문 판단
+    door_margin: 0.1         # 문 양 끝에서 검사하지 않을 폭
+    door_clearance: 0.3      # 라이다가 문보다 이만큼 더 멀리 나가야 뚫린 것으로 본다
+    open_ratio: 0.95         # 이 비율 이상 뚫려야 완전히 열린 것
+    open_hold_sec: 1.0       # 그 상태가 이 시간(초) 유지되면 출발
+    stop_ratio: 0.8          # 이동 중 뚫린 비율이 이보다 작아지면 닫히는 것
+    stop_hold_sec: 0.2       # 그 상태가 이 시간(초) 유지되면 멈춤
+    commit_distance: 0.25    # 문까지 이 거리보다 가까우면 문턱을 넘는 중으로 보고 멈추지 않는다

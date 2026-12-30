@@ -8,8 +8,10 @@ endif()
 # find dependencies
 find_package(ament_cmake REQUIRED)
 find_package(action_msgs REQUIRED)
+find_package(nav2_msgs REQUIRED)
 find_package(nav_msgs REQUIRED)
 find_package(rclcpp REQUIRED)
+find_package(rclcpp_action REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(tf2 REQUIRED)
 find_package(tf2_ros REQUIRED)
@@ -33,7 +35,25 @@ ament_target_dependencies(
   "tf2_ros"
 )
 
-install(TARGETS core_node
+add_executable(elevator_exit_node
+  src/elevator_exit_main.cpp
+  src/elevator_exit_node.cpp
+  src/door.cpp)
+target_include_directories(elevator_exit_node PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:include/${PROJECT_NAME}>)
+target_compile_features(elevator_exit_node PUBLIC c_std_99 cxx_std_17)
+ament_target_dependencies(
+  elevator_exit_node
+  "nav2_msgs"
+  "rclcpp"
+  "rclcpp_action"
+  "sensor_msgs"
+  "tf2"
+  "tf2_ros"
+)
+
+install(TARGETS core_node elevator_exit_node
   DESTINATION lib/${PROJECT_NAME})
 
 install(DIRECTORY config launch
