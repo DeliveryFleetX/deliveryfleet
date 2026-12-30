@@ -38,7 +38,7 @@ from genie_path_planner.projection import project_score_to_bev, traversability_v
 
 SERVER = "http://127.0.0.1:8000"
 VIEW_PORT = 8001        # 결과 화면 웹 페이지 포트
-GENIE_DIR = Path(__file__).resolve().parent / "GENIE-SAMTP"   # rover/GENIE-SAMTP 서브모듈
+GENIE_DIR = Path(__file__).resolve().parent.parent / "GENIE-SAMTP"   # rover/GENIE-SAMTP 서브모듈
 CONFIG_PATH = GENIE_DIR / "configs" / "stretch_path_planner.yaml"   # 기본 설정을 빌려 씀
 OUTPUT_DIR = Path("genie_drive_output")
 
