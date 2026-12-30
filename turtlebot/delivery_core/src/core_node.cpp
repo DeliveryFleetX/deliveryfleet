@@ -128,7 +128,9 @@ bool CoreNode::is_mapping() const
   const auto publishers = get_publishers_info_by_topic("map");
   return std::any_of(
     publishers.begin(), publishers.end(),
-    [](const rclcpp::TopicEndpointInfo & info) {return info.node_name() == "slam_toolbox";});
+    [](const rclcpp::TopicEndpointInfo & info) {
+      return info.node_name() == "cartographer_occupancy_grid_node";
+    });
 }
 
 // 이동 상황

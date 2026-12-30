@@ -15,7 +15,7 @@ profiles:                  # 고른 프로필의 값이 아래 같은 이름의 
 use_sim_time: false        # 프로필이 정한다. 여기 값은 쓰이지 않는다
 
 # ===== 로봇 =====
-robot_model: burger        # burger / waffle / waffle_pi
+robot_model: waffle_pi     # 기존: burger  (가능한 값: burger / waffle / waffle_pi)
 namespace: ''              # 여러 대를 함께 쓸 때 로봇마다 다르게 (예: tb1). 비우면 끔. 시뮬레이션은 지원 안 함
 rviz: true                 # RViz 를 띄울지. 화면 없는 터틀봇에서 Nav2 를 돌릴 때는 false
 
@@ -24,7 +24,7 @@ base:                      # TurtleBot3 본체 (OpenCR 보드)
 
 # ===== 라이다 =====
 lidar:
-  use: c1                  # 아래 drivers 중 실제로 쓸 라이다 이름
+  use: lds03               # 기존(burger): c1  (아래 drivers 중 실제로 쓸 라이다 이름)
   drivers:
     c1:                    # RPLIDAR C1 (따로 장착)
       package: sllidar_ros2
@@ -39,6 +39,11 @@ lidar:
         y: 0.0
         z: 0.172
         yaw: 0.0
+    lds03:                 # TurtleBot3 기본 라이다 (LDS-03 = COIN-D4)
+      package: coin_d4_driver
+      launch_file: single_lidar_node.launch.py
+      frame_id: base_scan  # TurtleBot3 URDF 에 이미 있는 좌표계라 mount 가 필요 없다
+      # 포트는 드라이버가 /dev/tb3_lidar 로 고정해 쓴다 (turtlebot3_bringup 의 udev 규칙이 만드는 이름)
     lds02:                 # TurtleBot3 기본 라이다 (LDS-02)
       package: ld08_driver
       launch_file: ld08.launch.py
@@ -63,7 +68,7 @@ simulation:                # Gazebo Harmonic (turtlebot3_gazebo)
 
 # ===== SLAM / Nav2 (delivery_navigation) =====
 slam:
-  params_file: ''          # 비우면 slam_toolbox 기본값
+  params_file: ''          # cartographer 설정(.lua)의 절대 경로. 비우면 TurtleBot3 기본값  (기존: slam_toolbox)
 
 navigation:
   params_file: ''          # 비우면 robot_model 에 맞는 TurtleBot3 기본값

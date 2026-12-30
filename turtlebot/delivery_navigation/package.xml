@@ -19,7 +19,7 @@
   <exec_depend>nav2_map_server</exec_depend>
   <exec_depend>navigation2</exec_depend>
   <exec_depend>rviz2</exec_depend>
-  <exec_depend>slam_toolbox</exec_depend>
+  <exec_depend>turtlebot3_cartographer</exec_depend>
   <exec_depend>turtlebot3_navigation2</exec_depend>
   <exec_depend>turtlebot3_teleop</exec_depend>
 

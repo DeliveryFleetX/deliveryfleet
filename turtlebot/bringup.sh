@@ -6,12 +6,6 @@
 #   ./bringup.sh slam            + SLAM (Nav2 없음, 지도 만들기)
 #   ./bringup.sh nav map:=floor1 + Nav2 (저장된 지도로 자율주행)
 #   ./bringup.sh --build slam    빌드를 무조건 다시 한다
-#
-# 뒤에 붙인 '이름:=값' 은 launch 인자로 그대로 넘어간다 (예: serial_port:=/dev/ttyUSB1).
-# 저장소는 어디에 받아도 된다. 빌드 결과는 ~/ros2_ws 에 둔다 (<워크스페이스>/src 안에 받았으면 그 워크스페이스).
-# 처음 실행할 때 sudo 비밀번호를 물을 수 있다 (apt 설치, dialout 그룹 추가).
-# ~/.bashrc 에 env.sh 를 등록해 새 터미널도 같은 ROS_DOMAIN_ID 를 쓴다.
-# Ctrl+C 를 누르면 띄운 프로세스를 모두 종료한다.
 set -eo pipefail
 
 ROS_DISTRO_NAME=jazzy
@@ -133,7 +127,23 @@ if ! rosdep check --from-paths "${packages[@]}" --ignore-src --skip-keys "$ROSDE
   rosdep install --from-paths "${packages[@]}" --ignore-src -y --skip-keys "$ROSDEP_SKIP_KEYS"
 fi
 
-# ---------- 5. 시리얼 포트 권한 ----------
+# ---------- 5. 시리얼 장치 이름과 권한 ----------
+# LDS-03 드라이버는 라이다를 /dev/tb3_lidar 로 찾는다. 그 이름을 만드는 udev 규칙이 없을 때만 등록한다
+udev_rules=/opt/ros/$ROS_DISTRO_NAME/share/turtlebot3_bringup/script/99-turtlebot3-cdc.rules
+udev_dir=/etc/udev/rules.d
+if ! grep -qsE '^[^#]*tb3_lidar' "$udev_dir"/*.rules; then
+  if grep -qsE '^[^#]*tb3_lidar' "$udev_rules"; then
+    log "라이다 장치 이름(/dev/tb3_lidar) 규칙을 등록합니다."
+    sudo cp "$udev_rules" "$udev_dir/"
+    sudo udevadm control --reload-rules
+    sudo udevadm trigger
+    sudo udevadm settle --timeout=5 || true
+    [ -e /dev/tb3_lidar ] || warn "/dev/tb3_lidar 가 아직 없습니다. 라이다 USB 를 뽑았다 다시 꽂으세요."
+  else
+    warn "$udev_rules 에 라이다 규칙이 없어 /dev/tb3_lidar 를 등록하지 못했습니다."
+  fi
+fi
+
 # id -nG 는 지금 접속에 적용된 그룹, id -nG "$USER" 는 등록된 그룹이다
 if ! id -nG | grep -qw dialout; then
   id -nG "$USER" | grep -qw dialout || sudo usermod -aG dialout "$USER"

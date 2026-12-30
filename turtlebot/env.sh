@@ -12,7 +12,7 @@ export ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET
 export RMW_IMPLEMENTATION=rmw_fastrtps_cpp
 
 # delivery_bringup/config/robot.yaml 의 robot_model 과 같게 맞춘다
-export TURTLEBOT3_MODEL=burger
+export TURTLEBOT3_MODEL=waffle_pi   # burger
 
 _env_local="$(dirname "${BASH_SOURCE[0]:-$0}")/env.local.sh"
 if [ -f "$_env_local" ]; then
