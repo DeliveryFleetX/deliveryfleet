@@ -10,6 +10,8 @@
 # 뒤에 붙인 '이름:=값' 은 launch 인자로 그대로 넘어간다 (예: serial_port:=/dev/ttyUSB1).
 # 저장소는 어디에 받아도 된다. 빌드 결과는 ~/ros2_ws 에 둔다 (<워크스페이스>/src 안에 받았으면 그 워크스페이스).
 # 처음 실행할 때 sudo 비밀번호를 물을 수 있다 (apt 설치, dialout 그룹 추가).
+# ~/.bashrc 에 env.sh 를 등록해 새 터미널도 같은 ROS_DOMAIN_ID 를 쓴다.
+# Ctrl+C 를 누르면 띄운 프로세스를 모두 종료한다.
 set -eo pipefail
 
 ROS_DISTRO_NAME=jazzy
@@ -33,7 +35,7 @@ mode=base
 while [ $# -gt 0 ]; do
   case "$1" in
     --build) force_build=true; shift ;;
-    -h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     base|slam|nav) mode=$1; shift ;;
     *) break ;;
   esac
@@ -55,6 +57,31 @@ mkdir -p "$ws_dir/src" || die "워크스페이스 폴더를 만들 수 없습니
 ws_dir=$(cd "$ws_dir" && pwd)
 sllidar_dir=$ws_dir/src/sllidar_ros2
 packages=("$turtlebot_dir/delivery_bringup" "$turtlebot_dir/delivery_navigation" "$sllidar_dir")
+
+# ---------- 0. 다른 터미널의 환경 변수 ----------
+# 이 스크립트가 export 한 값은 다른 터미널에 전달되지 않는다. ~/.bashrc 에서 env.sh 를 불러오게 해
+# 새로 여는 터미널도 같은 ROS_DOMAIN_ID 를 쓰게 한다. 다른 줄이 값을 덮어쓰지 않도록 항상 맨 끝에 둔다.
+register_env() {
+  local rc=$HOME/.bashrc begin='# >>> deliveryfleet env >>>' end='# <<< deliveryfleet env <<<'
+  local env_file current='' rest wanted
+  env_file=$(printf '%q' "$turtlebot_dir/env.sh")
+  if [ -f "$rc" ]; then current=$(cat "$rc"); fi
+  # 끝 표시가 지워졌으면 어디까지가 등록한 부분인지 알 수 없으므로 건드리지 않는다
+  if [ "$(grep -cxF "$begin" <<<"$current")" != "$(grep -cxF "$end" <<<"$current")" ]; then
+    warn "$rc 의 deliveryfleet env 표시가 짝이 맞지 않아 등록하지 못했습니다. 그 부분을 지우고 다시 실행하세요."
+    return 0
+  fi
+  rest=$(awk -v b="$begin" -v e="$end" '$0==b{skip=1} !skip{print} $0==e{skip=0}' <<<"$current")
+  wanted="${rest:+$rest$'\n\n'}$begin
+if [ -f $env_file ]; then . $env_file; fi
+$end"
+  [ "$current" != "$wanted" ] || return 0
+  if [ -f "$rc" ] && [ ! -e "$rc.deliveryfleet.bak" ]; then cp "$rc" "$rc.deliveryfleet.bak"; fi
+  printf '%s\n' "$wanted" > "$rc"
+  log "$rc 에 env.sh 를 등록했습니다. 새로 여는 터미널부터 적용됩니다."
+  log "이미 열려 있던 터미널에서는 'source ~/.bashrc' 를 한 번 실행하세요."
+}
+register_env || warn "$HOME/.bashrc 에 env.sh 를 등록하지 못했습니다. 브링업은 계속합니다."
 
 # ---------- 1. OS 확인 ----------
 . /etc/os-release
@@ -146,5 +173,78 @@ for port in $ports; do
   [ -e "$port" ] || warn "$port 가 없습니다. USB 연결과 robot.yaml 의 포트를 확인하세요."
 done
 
+# ---------- 9. 실행과 종료 ----------
+# launch 가 띄운 프로세스는 이 표시를 환경 변수로 물려받는다. 종료할 때 표시가 있는 것만 골라 끝내므로
+# 부모가 먼저 죽은 프로세스도 찾고, 다른 터미널에서 실행한 ROS 노드는 건드리지 않는다.
+run_marker=DELIVERY_BRINGUP_RUN=$$-$(date +%s)
+launch_pid=''
+stop_status=''
+
+run_pids() {
+  { grep -lszxF -- "$run_marker" /proc/[0-9]*/environ || true; } | cut -d/ -f3
+}
+
+signal_run() { # signal_run <시그널>
+  local pids
+  pids=$(run_pids)
+  # shellcheck disable=SC2086
+  [ -z "$pids" ] || kill "-$1" $pids 2>/dev/null || true
+}
+
+wait_run_end() { # wait_run_end <초>. 모두 끝나면 0
+  local i
+  for ((i = 0; i < $1 * 5; i++)); do
+    [ -n "$(run_pids)" ] || return 0
+    sleep 0.2
+  done
+  [ -z "$(run_pids)" ]
+}
+
+stop_run() {
+  local i
+  trap '' INT TERM HUP TSTP   # 정리 중에 Ctrl+C 를 또 눌러도 끝까지 정리한다
+  set +e                      # SSH 가 끊겨 메시지를 출력하지 못해도 정리는 계속한다
+  if [ -n "$stop_status" ] && [ -n "$(run_pids)" ]; then
+    log "종료합니다. 프로세스가 모두 끝날 때까지 기다리세요 (최대 25초)."
+    # launch 가 각 노드에 종료를 전달한다. 응답이 없으면 5초 뒤 SIGTERM, 10초 뒤 SIGKILL 을 보낸다
+    kill -INT "$launch_pid" 2>/dev/null
+    for ((i = 0; i < 75; i++)); do   # 최대 15초. launch 가 끝나면 바로 남은 것을 정리한다
+      kill -0 "$launch_pid" 2>/dev/null || break
+      sleep 0.2
+    done
+  fi
+  if [ -n "$(run_pids)" ]; then
+    warn "남은 프로세스를 정리합니다."
+    signal_run TERM
+    wait_run_end 5 || { signal_run KILL; wait_run_end 3; }
+  fi
+  if [ -n "$(run_pids)" ]; then
+    warn "끝나지 않은 프로세스가 있습니다: $(run_pids | tr '\n' ' ')"
+  else
+    log "모든 프로세스가 종료되었습니다."
+  fi
+}
+
+trap stop_run EXIT
+trap 'stop_status=130' INT
+trap 'stop_status=143' TERM
+trap 'stop_status=129' HUP
+# Ctrl+Z 로 멈추면 노드가 뒤에 남으므로 막는다
+trap 'warn "Ctrl+Z 는 쓸 수 없습니다. 종료하려면 Ctrl+C 를 누르세요."' TSTP
+
 log "실행: mode=$mode $* (ROS_DOMAIN_ID=$ROS_DOMAIN_ID, 프로필=$DELIVERY_PROFILE)"
-exec ros2 launch delivery_navigation bringup.launch.py mode:="$mode" "$@"
+# set -m: launch 를 별도 프로세스 그룹에 둬 Ctrl+C 를 이 스크립트가 먼저 받게 한다.
+# 표준 입력이 터미널이 아니면 launch 가 SIGINT 를 각 노드에 직접 전달한다.
+set -m
+env "$run_marker" ros2 launch delivery_navigation bringup.launch.py mode:="$mode" "$@" </dev/null &
+launch_pid=$!
+set +m
+
+status=0
+while [ -z "$stop_status" ]; do
+  status=0
+  wait "$launch_pid" || status=$?
+  # 시그널 때문에 wait 만 풀린 것이면 (Ctrl+Z 등) 다시 기다린다
+  kill -0 "$launch_pid" 2>/dev/null || break
+done
+exit "${stop_status:-$status}"

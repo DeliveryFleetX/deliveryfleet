@@ -1,0 +1,10 @@
+# core_node 설정
+# 실행: ros2 launch delivery_core core.launch.py 
+core_node:
+  ros__parameters:
+    robot_id: turtlebot-01
+
+    telemetry:
+      period_sec: 3.0          # 상태 전송 주기(초). 0 이하면 끔
+      output: console          # console: 로그로 출력, file: file_path 에 한 줄에 JSON 하나씩 덧붙여 저장
+      file_path: ''            # file 일 때 저장할 파일의 절대 경로. 예: /home/team/telemetry.jsonl
