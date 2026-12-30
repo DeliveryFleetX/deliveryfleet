@@ -56,3 +56,19 @@
 예를 들어 `docs/`의 문서만 고치면 바로 합칠 수 있어요. 같은 PR에 `.github/` 파일도 들어 있으면 관리자 승인이 필요해요.
 
 GitHub의 **Settings** 화면에서 직접 바꾸는 팀원 권한이나 브랜치 보호 규칙에는 이 PR 승인 절차가 적용되지 않아요.
+
+## 🔖 Citation
+
+This project uses [GENIE-SAMTP](https://github.com/jiaming-ai/GENIE-SAMTP) for rover path planning. If you use **SAM-TP** or the **GeNIE system** in your research, please cite the authors' paper:
+
+**[GeNIE: A Generalizable Navigation System for In-the-Wild Environments](https://arxiv.org/abs/2506.17960)**
+Jiaming Wang\*, Diwen Liu\*, Jizhuo Chen\*, Jiaxuan Da, Nuowen Qian, Tram Minh Man, Harold Soh
+
+```bibtex
+@article{wang2024genie,
+  title={GeNIE: A Generalizable Navigation System for In-the-Wild Environments},
+  author={Wang, Jiaming and Liu, Diwen and Chen, Jizhuo and Da, Jiaxuan and Qian, Nuowen and Man, Tram Minh and Soh, Harold},
+  journal={arXiv preprint arXiv:2506.17960},
+  year={2024}
+}
+```
