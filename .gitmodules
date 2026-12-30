@@ -1,0 +1,6 @@
+[submodule "rover/GENIE-SAMTP"]
+	path = rover/GENIE-SAMTP
+	url = https://github.com/jiaming-ai/GENIE-SAMTP.git
+[submodule "rover/my-earth-rovers"]
+	path = rover/my-earth-rovers
+	url = https://github.com/snowflake-rider/my-earth-rovers.git
