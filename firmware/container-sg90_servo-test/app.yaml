@@ -1,0 +1,5 @@
+name: container-sg90_servo-test
+icon: ⚙️
+description: SG90 무부하 단독 시험. Serial Monitor에서 CHECK, CENTER, TEST를 한 번에 하나씩 입력하세요.
+ports: []
+bricks: []
