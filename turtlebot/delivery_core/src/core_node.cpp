@@ -1,6 +1,9 @@
 #include "delivery_core/core_node.hpp"
 #include <algorithm>
 #include <chrono>
+#include <cmath>
+#include "tf2/exceptions.h"
+#include "tf2/time.h"
 
 namespace delivery_core
 {
@@ -9,6 +12,8 @@ namespace
 {
 
 constexpr char kNavigationStatusTopic[] = "navigate_to_pose/_action/status";
+constexpr char kMapFrame[] = "map";
+constexpr char kBaseFrame[] = "base_footprint";
 constexpr std::chrono::milliseconds kStatePeriod{500};
 
 }  // namespace
@@ -27,6 +32,13 @@ CoreNode::CoreNode(const rclcpp::NodeOptions & options)
   battery_sub_ = create_subscription<sensor_msgs::msg::BatteryState>(
     "battery_state", rclcpp::SensorDataQoS(),
     [this](const sensor_msgs::msg::BatteryState & msg) {on_battery(msg);});
+
+  odom_sub_ = create_subscription<nav_msgs::msg::Odometry>(
+    "odom", rclcpp::SensorDataQoS(),
+    [this](const nav_msgs::msg::Odometry & msg) {on_odom(msg);});
+
+  tf_buffer_ = std::make_unique<tf2_ros::Buffer>(get_clock());
+  tf_listener_ = std::make_unique<tf2_ros::TransformListener>(*tf_buffer_, this, false);
 
   // Nav2 가 나중에 켜지거나 이 노드가 늦게 떠도 마지막 목표 상태를 받는다
   navigation_sub_ = create_subscription<action_msgs::msg::GoalStatusArray>(
@@ -81,6 +93,11 @@ void CoreNode::on_battery(const sensor_msgs::msg::BatteryState & msg)
   last_battery_time_ = std::chrono::steady_clock::now();
 }
 
+void CoreNode::on_odom(const nav_msgs::msg::Odometry & msg)
+{
+  telemetry_.velocity = Velocity{msg.twist.twist.linear.x, msg.twist.twist.angular.z};
+}
+
 void CoreNode::on_navigation_status(const action_msgs::msg::GoalStatusArray & msg)
 {
   using action_msgs::msg::GoalStatus;
@@ -133,6 +150,23 @@ bool CoreNode::is_mapping() const
     });
 }
 
+// 지도 기준 현재 위치. 지도가 없거나 위치 갱신이 멈췄으면 빈 값
+std::optional<Pose> CoreNode::find_pose() const
+{
+  try {
+    const auto tf = tf_buffer_->lookupTransform(kMapFrame, kBaseFrame, tf2::TimePointZero);
+    if ((now() - rclcpp::Time(tf.header.stamp)).seconds() > base_timeout_sec_) {
+      return std::nullopt;
+    }
+    const auto & q = tf.transform.rotation;
+    const double yaw = std::atan2(
+      2.0 * (q.w * q.z + q.x * q.y), 1.0 - 2.0 * (q.y * q.y + q.z * q.z));
+    return Pose{tf.transform.translation.x, tf.transform.translation.y, yaw};
+  } catch (const tf2::TransformException &) {
+    return std::nullopt;
+  }
+}
+
 // 이동 상황
 void CoreNode::send_movement_event()
 {
@@ -162,7 +196,8 @@ void CoreNode::send_movement_event()
 void CoreNode::update_state()
 {
   if (!is_base_connected()) {
-    telemetry_.battery.reset();   
+    telemetry_.battery.reset();
+    telemetry_.velocity.reset();
     base_connected_ = false;
     handle_event(Event::kBaseLost);
     return;
@@ -188,6 +223,7 @@ void CoreNode::handle_event(Event event)
 // telemetry_ 를 JSON 문자열로 변환하여 NATS 로 전송하거나 파일에 저장
 void CoreNode::publish_telemetry()
 {
+  telemetry_.pose = is_base_connected() ? find_pose() : std::nullopt;
   telemetry_.state = to_string(state_machine_.state());
   const std::string json = to_json(telemetry_, iso8601_now());
   // TODO:: NATS 연결 후 turtlebot.status.telemetry 로 json 전송

@@ -56,6 +56,25 @@ std::string battery_json(const std::optional<Battery> & battery)
          ",\"voltage\":" + number(battery->voltage) + "}";
 }
 
+std::string pose_json(const std::optional<Pose> & pose)
+{
+  if (!pose) {
+    return "null";
+  }
+  return "{\"x\":" + number(pose->x) +
+         ",\"y\":" + number(pose->y) +
+         ",\"yaw\":" + number(pose->yaw) + "}";
+}
+
+std::string velocity_json(const std::optional<Velocity> & velocity)
+{
+  if (!velocity) {
+    return "null";
+  }
+  return "{\"linear\":" + number(velocity->linear) +
+         ",\"angular\":" + number(velocity->angular) + "}";
+}
+
 }  // namespace
 
 std::string iso8601_now()
@@ -78,8 +97,8 @@ std::string to_json(const Telemetry & telemetry, const std::string & timestamp)
       << "\"robot_id\":" << quoted(telemetry.robot_id)
       << ",\"timestamp\":" << quoted(timestamp)
       << ",\"battery\":" << battery_json(telemetry.battery)
-      << ",\"pose\":null"       // 추가 예정
-      << ",\"velocity\":null"   // 추가 예정
+      << ",\"pose\":" << pose_json(telemetry.pose)
+      << ",\"velocity\":" << velocity_json(telemetry.velocity)
       << ",\"state\":" << quoted(telemetry.state)
       << "}";
   return out.str();
