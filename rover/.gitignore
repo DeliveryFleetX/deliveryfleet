@@ -3,3 +3,6 @@ __pycache__/
 
 assets/
 *output/
+
+# GeNIE MLX weights (80 MB), see genie_mlx/README.md
+genie_mlx/*.safetensors
