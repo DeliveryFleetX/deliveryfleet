@@ -1,61 +1,47 @@
 # deliveryfleet
 
-## 누가 어디를 수정할 수 있나요?
+터틀봇과 로버, 보관함, 키오스크 서버로 배달 로봇 시스템을 만드는 저장소예요.
 
-**내 담당 폴더와 `docs/`, `shared/`에서는 다른 사람의 승인 없이 직접 PR을 합칠 수 있어요.**
-모든 변경은 PR(변경 사항을 합쳐 달라는 요청)을 거쳐요. `main`에 바로 올릴 수는 없어요.
+## 폴더 구성
 
-| 팀원 | `turtlebot/` | `firmware/` | `rover/` | `kiosk-server/` | `docs/` | `shared/` |
-|---|:---:|:---:|:---:|:---:|:---:|:---:|
-| WhatTheHJ | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ |
-| sonjunho96-03 | ❌ | ✅ | ❌ | ❌ | ✅ | ✅ |
-| 3ShotCoffee | ❌ | ❌ | ✅ | ❌ | ✅ | ✅ |
-| snowflake-rider | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ |
+| 폴더 | 내용 | 시작하기 |
+|---|---|---|
+| `turtlebot/` | TurtleBot3 실행, SLAM, 자율주행 (ROS 2 Jazzy) | [turtlebot/README.md](turtlebot/README.md) |
+| `rover/` | Earth Rover Mini+의 GPS 지점 주행과 GeNIE 경로 계획 | [아래 설명](#로버) |
+| `firmware/` | Arduino UNO Q로 보관함 서보모터(SG90) 제어 | [SG90 시험 앱](firmware/container-sg90_servo-test/README.md) |
+| `kiosk-server/` | 키오스크 서버 (아직 코드가 없어요) | |
+| `docs/` | 설치 방법과 장비 문서 | [터틀봇 설치](docs/setup/turtlebot.md), [장비](docs/devices.md) |
+| `shared/` | 여러 팀이 함께 쓰는 파일 | |
 
-- ✅ 파일을 추가하거나 수정하거나 삭제할 수 있어요. 직접 PR을 열고 합칠 수 있어요.
-- ❌ 다른 팀원의 담당 폴더예요. 바꿀 내용이 있으면 담당자에게 알려 주세요.
+## 저장소 받기
 
-`docs/`, `shared/`, 이 `README.md`는 팀원 누구나 자유롭게 바꿀 수 있어요. GitHub에 리뷰 요청이 떠도 승인을 기다릴 필요가 없어요.
+로버 폴더는 다른 저장소 두 개를 서브모듈로 써요. 처음 받을 때 함께 받아요.
 
-## PR을 올리고 합치는 방법
+```bash
+git clone --recurse-submodules https://github.com/DeliveryFleetX/deliveryfleet.git
+```
 
-1. 최신 `main`에서 작업용 브랜치를 만들어요. 예를 들어 문서를 고칠 때는 `docs/setup-guide`처럼 이름을 붙여요.
-2. 파일을 수정하고 변경 내용을 저장한 뒤(커밋), 작업용 브랜치를 GitHub에 올려요(푸시).
-3. GitHub에서 **Compare & pull request**를 누르고, 합칠 대상(`base`)이 `main`인지 확인해요.
-4. 제목과 설명에 무엇을 왜 바꿨는지 적고 **Create pull request**를 눌러요.
-5. **Files changed**에서 바꾼 파일을 확인해요. **Conversation**으로 돌아가 **Squash and merge** → **Confirm squash and merge**를 누르면 변경 내용이 한 번에 합쳐져요.
+이미 받았다면 저장소 폴더에서 아래 명령을 실행해요.
 
-합친 뒤에는 GitHub가 작업용 브랜치를 자동으로 삭제해요.
+```bash
+git submodule update --init
+```
 
-## 저장소 관리자는 무슨 일을 하나요?
+## 로버
 
-**snowflake-rider와 WhatTheHJ**가 저장소 관리자(`root-maintainers`)예요. 두 사람은 팀 전체에 영향을 주는 일을 함께 맡아요.
-
-- 새 팀원을 추가하고, 팀원별 담당 폴더와 수정 권한을 관리해요.
-- `main`을 보호하는 규칙과 PR을 합치는 규칙을 관리해요.
-- 코드가 잘 빌드되는지, 테스트를 통과하는지 자동으로 확인하는 작업을 관리해요.
-- 각자 만든 기능을 연결할 때 문제가 생기면 담당자들과 함께 해결해요.
-- 배포할 버전을 정하고, 문제가 생기면 필요에 따라 변경 내용을 되돌려요.
-
-## 설정 파일을 바꿀 때는 누가 승인하나요?
-
-아래 파일과 폴더는 관리자만 수정할 수 있어요. **한 사람이 PR을 올리면 다른 한 사람이 내용을 확인하고 승인해요.**
-
-- `.github/`, `.claude/` 폴더 안의 파일
-- 저장소 맨 위에 있는 `.gitignore`, `.gitattributes`, `.gitmodules`, `.editorconfig`
-
-| PR을 올린 사람 | 승인할 사람 |
+| 경로 | 내용 |
 |---|---|
-| snowflake-rider | WhatTheHJ |
-| WhatTheHJ | snowflake-rider |
+| [`rover/gps_to_commands.py`](rover/gps_to_commands.py) | GPS 지점을 따라 멈추고, 보고, 조금씩 움직이는 주행 프로그램 |
+| [`rover/genie_mlx/`](rover/genie_mlx/README.md) | Apple GPU에서 돌리는 GeNIE 모델. 설치 방법과 가중치 안내가 있어요 |
+| `rover/my-earth-rovers/` | 로버와 통신하는 SDK 서버 (서브모듈) |
+| `rover/GENIE-SAMTP/` | GeNIE 원본 코드 (서브모듈) |
+| `rover/__Archived/` | 지금은 쓰지 않는 이전 프로그램 |
 
-1. PR을 올린 관리자가 어떤 설정을 왜 바꾸는지 적어요.
-2. 다른 관리자가 **Files changed**에서 변경 내용을 확인해요. 문제가 없으면 **Review changes** → **Approve** → **Submit review**를 눌러요.
-3. 승인이 끝나면 **두 관리자 중 누구나** **Squash and merge**로 PR을 합칠 수 있어요.
+`gps_to_commands.py`는 가상 로버로만 시험했고, 실제 로버 주행은 아직 확인하지 않았어요. 실행 방법은 파일 맨 위에 있어요.
 
-예를 들어 `docs/`의 문서만 고치면 바로 합칠 수 있어요. 같은 PR에 `.github/` 파일도 들어 있으면 관리자 승인이 필요해요.
+## 함께 작업하기
 
-GitHub의 **Settings** 화면에서 직접 바꾸는 팀원 권한이나 브랜치 보호 규칙에는 이 PR 승인 절차가 적용되지 않아요.
+모든 변경은 PR로 올려요. 담당 폴더, PR을 합치는 방법, 승인이 필요한 파일은 [GitHub 협업 규칙](policy.md)에 있어요.
 
 ## 🔖 Citation
 
