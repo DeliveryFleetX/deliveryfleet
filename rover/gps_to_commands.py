@@ -1,6 +1,6 @@
 """Turn a list of GPS points into rover commands with GeNIE, running on MLX (Apple GPU).
 
-Input:   POINTS = [(latitude, longitude), ...]
+Input:   POINTS = [(latitude, longitude), (latitude, longitude, "teleop"), ...]
 Output:  commands such as {"linear": 0.3, "angular": 0.0, "seconds": 1.2}
 
 GeNIE needs a new camera image for every decision, so commands are made one step at a time:
@@ -11,8 +11,13 @@ Set up once as in genie_mlx/README.md, and set ROVER_API_KEY to the key of the S
   .venv/bin/python gps_to_commands.py          prints the first step only, the rover does not move
   .venv/bin/python gps_to_commands.py --go     drives; keep a person next to the rover
 
-While driving, press Enter to pause. Nothing is sent during a pause, so you can steer by phone.
-The rover only drives again after you type "go". Ctrl+C stops the rover and ends the program.
+A person (the follower) walks next to the rover and shares the driving with GeNIE:
+  - Press Enter at any time to take over, then steer by phone.
+  - Before a "teleop" point, such as the far side of a crosswalk, the rover stops and waits for you.
+  - It also waits for you when GeNIE finds no path, or when GPS, compass or camera fail.
+While you have control, type "go" to let GeNIE drive to the current point, or "next" if you already
+steered past it. GeNIE stops to look every 0.4 m, so it is far too slow for a road with traffic.
+Ctrl+C stops the rover and ends the program.
 """
 import base64, http.client, json, math, os, select, sys, termios, time, urllib.error, urllib.request
 from pathlib import Path
@@ -21,23 +26,32 @@ import cv2
 import numpy as np
 
 # ---- Fill these in ----
-POINTS = []               # [(latitude, longitude), ...] in driving order
+POINTS = []               # (latitude, longitude) in driving order. Add "teleop" to a point if you want to
+                          # steer the way TO it. Put the point before a crosswalk well back from the
+                          # road: the rover may stop up to ARRIVE_M past it, plus the GPS error
 CAMERA_TILT_DEG = None    # how far the camera looks down, in degrees
 TURN_DEG_S = None         # turning speed at angular = SPIN: time 5 full turns, then 1800 / seconds
 DRIVE_M_S = None          # driving speed at linear = DRIVE: time a measured 5 m, then 5 / seconds
 LEFT_SIGN = 1             # 1 if angular = +0.4 turns the rover left, -1 if it turns right. Test it!
 
 # ---- Driving ----
-DRIVE, SPIN = 0.3, 0.4    # command strength, 0 to 1. Measure the two speeds again after changing these
+DRIVE, SPIN = 0.5, 0.6    # command strength, 0 to 1. Measure the two speeds again after changing these.
+                          # SPIN = 0.4 was too weak to turn the rover on carpet
 STEP_M = 0.4              # longest drive before looking again
 ARRIVE_M = 2.0            # a GPS point counts as reached within this distance. Check it with --gps
 SETTLE_S = 1.0            # wait after stopping, so that the delayed video shows the rover standing still
 SEARCH_DEG = (30, -60, 90, -120)   # turns to try when no path is clear: looks 30 deg to one side,
                                    # 30 to the other, then 60 and 60. After that a person must help
 
+# ---- Camera check: a covered lens looks like safe ground to GeNIE ----
+# A covered lens gave brightness 43 and detail 1.6, a lit room 118 and 8.3, a plain hallway 112 and 3.7.
+# Check both again at night
+MIN_BRIGHTNESS, MIN_DETAIL = 50, 2.5
+
 # ---- Rover: Mini+ values from the SDK README ----
 CAMERA_HEIGHT_M = 0.148
 CAMERA_FOV_DEG = (126, 67)         # horizontal, vertical
+BODY_HALF_M = 0.14                 # half the rover's width (0.095 m) plus a margin
 
 SDK_URL = "http://127.0.0.1:8000"
 HERE = Path(__file__).resolve().parent
@@ -59,6 +73,28 @@ def step_point(path, distance):
 
 PATH_ANGLES = np.array([math.degrees(math.atan2(col - p[0][1], p[0][0] - row))       # + = right
                         for p in PATHS for row, col in [step_point(p, STEP_M * GRID / 2)]])
+
+
+def body_cells():
+    """For each path, the map cells the rover's body covers when it drives that path's next step."""
+    ahead, side = np.meshgrid(np.arange(0.05, STEP_M + 0.2, 0.04), np.linspace(-BODY_HALF_M, BODY_HALF_M, 8))
+    turn_by = np.radians(PATH_ANGLES)[:, None]
+    x = ahead.ravel() * np.sin(turn_by) + side.ravel() * np.cos(turn_by)
+    y = ahead.ravel() * np.cos(turn_by) - side.ravel() * np.sin(turn_by)
+    # Row and column on the 40 x 40 map. On a bend, a corner of the body starts just behind the camera,
+    # where the rover already stands, so it uses the nearest row.
+    return np.minimum(39, 39 - np.floor(y / 0.05).astype(int)), 20 + np.floor(x / 0.05).astype(int)
+
+
+BODY_ROWS, BODY_COLS = body_cells()
+
+
+def body_fits(bev):
+    """For each path, whether the whole body stays on safe ground.
+
+    GeNIE averages the ground under a path, so it drives through thin things such as a chair leg.
+    """
+    return (bev[BODY_ROWS, BODY_COLS] >= 0.5).all(axis=1)
 
 
 def load_model():
@@ -112,10 +148,11 @@ def ground_map(score):
 def genie_path(safe_ground, image, angle):
     """GeNIE's best clear path towards the goal, as (x right, y forward) in metres, or None."""
     bev = ground_map(safe_ground(image))
+    fits = body_fits(bev)
     x, y = 10 * math.sin(math.radians(angle)), 10 * math.cos(math.radians(angle))
     # GeNIE mostly ranks paths by ground, so offer it the paths that head for the goal first.
     for limit in (15, 45, 90):
-        group = [p for p, a in zip(PATHS, PATH_ANGLES) if abs(a - angle) <= limit]
+        group = [p for p, a, ok in zip(PATHS, PATH_ANGLES, fits) if ok and abs(a - angle) <= limit]
         path = plan_on_bev(bev, None, x, y, 0.05, PLANNER, group).final_path_xy_m if group else []
         if len(path):
             return path
@@ -131,45 +168,71 @@ def forward(metres):
     return {"linear": DRIVE, "angular": 0.0, "seconds": round(metres / DRIVE_M_S, 2)}
 
 
-def gps_to_commands(points, look, safe_ground):
-    """The main function. Yields one list of commands per step until every point is reached.
+def gps_to_commands(point, look, safe_ground):
+    """The main function. Yields one list of commands per step until the point is reached.
 
-    Yields None when it is stuck and needs a person.
+    Yields None when it needs the follower to take over.
     """
-    for number, point in enumerate(points, 1):
-        near = 0             # looks in a row that were close enough
-        tries = 0            # search turns made since the way to the goal was last clear
-        searching = False    # looking around, so do not turn back to the goal yet
-        while True:
+    near = 0             # looks in a row that were close enough
+    tries = 0            # search turns made since the way to the goal was last clear
+    searching = False    # looking around, so do not turn back to the goal yet
+    while True:
+        try:
             lat, lon, heading, image = look()
-            distance, angle = distance_and_angle(lat, lon, heading, point)
-            print(f"Point {number}/{len(points)}: {distance:.1f} m away, {angle:+.0f} deg")
-            near = near + 1 if distance < ARRIVE_M else 0
-            if near == 2:                            # twice, so that one GPS jump does not count
-                break
-            if near:
-                yield []
+        except (RuntimeError, OSError, http.client.HTTPException) as error:
+            print(f"The rover cannot see where it is: {error}")
+            near, tries, searching = 0, 0, False
+            yield None
+            continue
+        distance, angle = distance_and_angle(lat, lon, heading, point)
+        print(f"  {distance:.1f} m away, {angle:+.0f} deg")
+        near = near + 1 if distance < ARRIVE_M else 0
+        if near == 2:                            # twice, so that one GPS jump does not count
+            return
+        if near:
+            yield []
+            continue
+        if abs(angle) > 45 and not searching:    # goal is not in view: face it first
+            yield [turn(angle)]
+            continue
+        path = genie_path(safe_ground, image, max(-45, min(45, angle)))
+        if path is None:
+            if tries == len(SEARCH_DEG):
+                print("GeNIE found no clear path in any direction")
+                tries, searching = 0, False
+                yield None
                 continue
-            if abs(angle) > 45 and not searching:    # goal is not in view: face it first
-                yield [turn(angle)]
-                continue
-            path = genie_path(safe_ground, image, max(-45, min(45, angle)))
-            if path is None:
-                if tries == len(SEARCH_DEG):
-                    print("GeNIE found no clear path in any direction")
-                    tries, searching = 0, False
-                    yield None
-                    continue
-                print(f"GeNIE found no clear path, search turn {tries + 1}/{len(SEARCH_DEG)}")
-                yield [turn(SEARCH_DEG[tries])]
-                tries, searching = tries + 1, True
-                continue
-            if not searching:
-                tries = 0
-            searching = False
-            x, y = step_point(path, STEP_M)
-            bend = math.degrees(math.atan2(x, y))
-            yield ([turn(bend)] if abs(bend) > 5 else []) + [forward(min(STEP_M, math.hypot(x, y)))]
+            print(f"GeNIE found no clear path, search turn {tries + 1}/{len(SEARCH_DEG)}")
+            yield [turn(SEARCH_DEG[tries])]
+            tries, searching = tries + 1, True
+            continue
+        if not searching:
+            tries = 0
+        searching = False
+        x, y = step_point(path, STEP_M)
+        bend = math.degrees(math.atan2(x, y))
+        yield ([turn(bend)] if abs(bend) > 5 else []) + [forward(min(STEP_M, math.hypot(x, y)))]
+
+
+def drive_to(point, rover, safe_ground):
+    """Drive to one point, sharing control with the follower."""
+    if is_teleop(point):
+        rover.stop()
+        if follower_decides() == "next":
+            return
+    for commands in gps_to_commands(point, rover.look, safe_ground):
+        for command in commands or []:
+            print("  ", command)
+        if commands is None or enter_pressed():
+            rover.stop()
+            if follower_decides() == "next":
+                return
+            continue
+        for command in commands:
+            if not rover.run(command):
+                if follower_decides() == "next":
+                    return
+                break                            # the rover may have moved, so look again
 
 
 class Rover:
@@ -219,6 +282,10 @@ class Rover:
             image = cv2.imdecode(np.frombuffer(base64.b64decode(frame), np.uint8), cv2.IMREAD_COLOR)
             if image is None:
                 raise RuntimeError("The camera image cannot be read")
+            grey = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+            detail = cv2.Laplacian(cv2.GaussianBlur(grey, (9, 9), 0), cv2.CV_64F).var()
+            if grey.mean() < MIN_BRIGHTNESS or detail < MIN_DETAIL:
+                raise RuntimeError("The camera is covered or it is too dark")
             return lat, lon, heading, cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
         raise RuntimeError("No new camera image for 10 seconds")
 
@@ -226,7 +293,10 @@ class Rover:
         self.call("/control", {"command": {"linear": linear, "angular": angular, "lamp": 0}}, timeout=1)
 
     def run(self, command):
-        """Carry out one command, then stop. Returns False if the person pressed Enter."""
+        """Carry out one command, then stop. Returns False if the person pressed Enter.
+
+        No compass steering here: indoors the compass swung 24 degrees on a straight drive.
+        """
         end, pressed = time.monotonic() + command["seconds"], enter_pressed()
         try:
             while not pressed and time.monotonic() < end:
@@ -254,12 +324,19 @@ def enter_pressed():
     return bool(select.select([sys.stdin], [], [], 0)[0])
 
 
-def pause():
-    """Send nothing until the person types go."""
+def is_teleop(point):
+    return len(point) == 3
+
+
+def follower_decides():
+    """The follower has control and nothing is sent. Returns "go" or "next"."""
     termios.tcflush(sys.stdin, termios.TCIFLUSH)     # forget earlier key presses
-    print('PAUSED. You can steer by phone. Let go of the phone controls, then type "go" to continue.')
-    while input("> ").strip().lower() != "go":
+    print("YOUR CONTROL. Steer by phone, then let go of the phone controls and type:\n"
+          "  go    GeNIE drives to this point\n"
+          "  next  you already passed this point, continue with the one after it")
+    while (answer := input("> ").strip().lower()) not in ("go", "next"):
         pass
+    return answer
 
 
 def gps_check(rover, seconds=60):
@@ -287,29 +364,23 @@ def main():
         return gps_check(rover)
     if not POINTS or CAMERA_TILT_DEG is None or not TURN_DEG_S or not DRIVE_M_S:
         sys.exit("Fill in POINTS, CAMERA_TILT_DEG, TURN_DEG_S and DRIVE_M_S in this file.")
+    if any(len(point) != 2 and tuple(point[2:]) != ("teleop",) for point in POINTS):
+        sys.exit('Write each point as (latitude, longitude) or (latitude, longitude, "teleop").')
     if go and not sys.stdin.isatty():
-        sys.exit("Run --go in a terminal, so that Enter can pause the rover.")
+        sys.exit("Run --go in a terminal, so that the follower can take over.")
     safe_ground = load_model()
-    if go:
-        print("Press Enter to pause, Ctrl+C to end")
+    if not go:
+        for command in next(gps_to_commands(POINTS[0], rover.look, safe_ground), None) or []:
+            print("  ", command)
+        return
+    print("Press Enter to take over, Ctrl+C to end")
     try:
-        for commands in gps_to_commands(POINTS, rover.look, safe_ground):
-            for command in commands or []:
-                print("  ", command)
-            if not go:
-                return
-            if commands is None or enter_pressed():
-                rover.stop()
-                pause()
-                continue
-            for command in commands:
-                if not rover.run(command):
-                    pause()
-                    break                            # the rover may have moved, so look again
+        for number, point in enumerate(POINTS, 1):
+            print(f"Point {number}/{len(POINTS)}{' (teleop)' if is_teleop(point) else ''}")
+            drive_to(point, rover, safe_ground)
         print("All points reached")
     finally:
-        if go:
-            rover.stop()
+        rover.stop()
 
 
 if __name__ == "__main__":
