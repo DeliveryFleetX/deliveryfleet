@@ -1,4 +1,0 @@
-mlx==0.32.5
-numpy==2.4.6
-opencv-python-headless==5.1.0.95
-pillow==13.0.0
