@@ -1,7 +1,7 @@
 // Connects to the rover and opens its local dashboard. It never sends a drive command.
 //
-// Build:  clang++ -std=c++17 connect.cpp -lcurl -o connect
-// Run:    ./connect        (from this folder)
+// Build:  make             (from the rover folder)
+// Run:    ./build/connect  (from the rover folder)
 
 #include <sys/wait.h>
 #include <unistd.h>

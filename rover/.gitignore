@@ -4,9 +4,8 @@ __pycache__/
 assets/
 *output/
 
-# GeNIE MLX weights (80 MB), see genie_mlx/README.md
-genie_mlx/*.safetensors
+# GeNIE MLX weights (80 MB), see autonomy/genie_mlx/README.md
+autonomy/genie_mlx/*.safetensors
 
-# Built from connect.cpp and gamepad.cpp
-/connect
-/gamepad
+# Built by make
+/build/
