@@ -42,7 +42,7 @@ git submodule update --init
 
 ## 함께 작업하기
 
-모든 변경은 PR로 올려요. 담당 폴더, PR을 합치는 방법, 승인이 필요한 파일은 [GitHub 협업 규칙](policy.md)에 있어요.
+모든 변경은 PR로 올려요. 담당 폴더, PR을 합치는 방법, 설정 파일을 바꾸는 방법은 [GitHub 협업 규칙](policy.md)에 있어요.
 
 ## 🔖 Citation
 
