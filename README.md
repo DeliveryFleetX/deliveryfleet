@@ -15,30 +15,13 @@
 
 ## 저장소 받기
 
-로버 폴더는 다른 저장소 두 개를 서브모듈로 써요. 처음 받을 때 함께 받아요.
-
 ```bash
-git clone --recurse-submodules https://github.com/DeliveryFleetX/deliveryfleet.git
-```
-
-이미 받았다면 저장소 폴더에서 아래 명령을 실행해요.
-
-```bash
-git submodule update --init
+git clone https://github.com/DeliveryFleetX/deliveryfleet.git
 ```
 
 ## 로버
 
-| 경로 | 내용 |
-|---|---|
-| `rover/controller/` | Xbox 컨트롤러로 로버를 운전하는 프로그램. 실행 방법은 [rover/README.md](rover/README.md)에 있어요 |
-| [`rover/autonomy/gps_to_commands.py`](rover/autonomy/gps_to_commands.py) | GPS 지점을 따라 멈추고, 보고, 조금씩 움직이는 주행 프로그램 |
-| [`rover/autonomy/genie_mlx/`](rover/autonomy/genie_mlx/README.md) | Apple GPU에서 돌리는 GeNIE 모델. 설치 방법과 가중치 안내가 있어요 |
-| `rover/my-earth-rovers/` | 로버와 통신하는 SDK 서버 (서브모듈) |
-| `rover/GENIE-SAMTP/` | GeNIE 원본 코드 (서브모듈) |
-| `rover/archive/` | 지금은 쓰지 않는 이전 프로그램 |
-
-`gps_to_commands.py`는 가상 로버로만 시험했고, 실제 로버 주행은 아직 확인하지 않았어요. 실행 방법은 파일 맨 위에 있어요.
+로버 코드는 비공개 저장소 [DeliveryFleetX/rover](https://github.com/DeliveryFleetX/rover)에서 개발하고 있어요. 어느 정도 완성되면 `rover/` 폴더에 다시 공개할 예정이에요.
 
 ## 함께 작업하기
 
