@@ -4,7 +4,7 @@
 // Build:  clang++ -std=c++17 gamepad.cpp -I/opt/homebrew/include -L/opt/homebrew/lib -lSDL3 -lcurl -o gamepad
 // Run:    ./gamepad        (from this folder)
 //
-// Hold RB and move the left stick to drive. Let go of RB to stop. A switches the lamp.
+// Hold RT and move the left stick to drive. Let go of RT to stop. A switches the lamp.
 // There is no obstacle check: the person holding the controller must watch the rover.
 
 #include <SDL3/SDL.h>
@@ -19,6 +19,7 @@
 
 const float MAX_DRIVE = 0.5, MAX_TURN = 0.6;  // command strength at full stick, 0 to 1
 const float DEAD_ZONE = 0.15;                 // a stick at rest is never exactly 0
+const float TRIGGER_HELD = 0.3;               // RT counts as held from here, 0 to 1
 const int SEND_EVERY_MS = 100;
 const long SEND_TIMEOUT_MS = 1000;
 
@@ -41,7 +42,7 @@ float axis(SDL_Gamepad* pad, SDL_GamepadAxis which) {
 }
 
 Command read_command(SDL_Gamepad* pad) {
-    if (!pad || !SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)) return {};
+    if (!pad || axis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) < TRIGGER_HELD) return {};
     return {stick(-axis(pad, SDL_GAMEPAD_AXIS_LEFTY), MAX_DRIVE), stick(-axis(pad, SDL_GAMEPAD_AXIS_LEFTX), MAX_TURN)};
 }
 
@@ -95,7 +96,7 @@ int main() {
         pad = find_pad(pad);
         if (!quit && had_pad != (pad != nullptr)) {
             had_pad = pad != nullptr;
-            std::cout << (had_pad ? "Controller ready. Hold RB and move the left stick" : "Controller lost, stopping")
+            std::cout << (had_pad ? "Controller ready. Hold RT and move the left stick" : "Controller lost, stopping")
                       << std::endl;
         }
 
