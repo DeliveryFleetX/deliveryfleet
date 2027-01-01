@@ -9,11 +9,13 @@
 |---|:---:|:---:|:---:|:---:|:---:|:---:|
 | WhatTheHJ | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ |
 | sonjunho96-03 | ❌ | ✅ | ❌ | ❌ | ✅ | ✅ |
-| 3ShotCoffee | ❌ | ❌ | ✅ | ❌ | ✅ | ✅ |
+| 3ShotCoffee | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
 | snowflake-rider | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ |
 
 - ✅ 파일을 추가하거나 수정하거나 삭제할 수 있어요. 직접 PR을 열고 합칠 수 있어요.
 - ❌ 다른 팀원의 담당 폴더예요. 바꿀 내용이 있으면 담당자에게 알려 주세요.
+
+로버 코드는 비공개 저장소 [DeliveryFleetX/rover](https://github.com/DeliveryFleetX/rover)에 있어요. snowflake-rider만 수정할 수 있고, 다른 팀원은 읽을 수 있어요.
 
 `docs/`, `shared/`, `README.md`는 팀원 누구나 자유롭게 바꿀 수 있어요. GitHub에 리뷰 요청이 떠도 승인을 기다릴 필요가 없어요.
 
