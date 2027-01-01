@@ -6,10 +6,10 @@ Output:  commands such as {"linear": 0.3, "angular": 0.0, "seconds": 1.2}
 GeNIE needs a new camera image for every decision, so commands are made one step at a time:
 stand still -> read GPS, compass and camera -> GeNIE picks a clear path -> turn -> drive up to 0.4 m -> repeat
 
-Set up once as in genie_mlx/README.md, and set ROVER_API_KEY to the key of the SDK server. Then:
-  .venv/bin/python gps_to_commands.py --gps    measures GPS noise for a minute while parked, to choose ARRIVE_M
-  .venv/bin/python gps_to_commands.py          prints the first step only, the rover does not move
-  .venv/bin/python gps_to_commands.py --go     drives; keep a person next to the rover
+Set up once as in autonomy/genie_mlx/README.md, and set ROVER_API_KEY to the key of the SDK server. Then:
+  .venv/bin/python autonomy/gps_to_commands.py --gps    measures GPS noise for a minute while parked, to choose ARRIVE_M
+  .venv/bin/python autonomy/gps_to_commands.py          prints the first step only, the rover does not move
+  .venv/bin/python autonomy/gps_to_commands.py --go     drives; keep a person next to the rover
 
 A person (the follower) walks next to the rover and shares the driving with GeNIE:
   - Press Enter at any time to take over, then steer by phone.
@@ -55,7 +55,7 @@ BODY_HALF_M = 0.14                 # half the rover's width (0.095 m) plus a mar
 
 SDK_URL = "http://127.0.0.1:8000"
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE / "GENIE-SAMTP"))
+sys.path.insert(0, str(HERE.parent / "GENIE-SAMTP"))
 from genie_path_planner import PlannerConfig, logits_to_traversability, plan_on_bev, project_score_to_bev
 from genie_path_planner.path_sampling import sample_paths_polynomial
 

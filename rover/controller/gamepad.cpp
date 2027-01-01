@@ -1,8 +1,8 @@
-// Drives the rover with an Xbox controller, over USB or Bluetooth. Start ./connect first.
+// Drives the rover with an Xbox controller, over USB or Bluetooth. Start ./build/connect first.
 //
 // Once:   brew install sdl3
-// Build:  clang++ -std=c++17 gamepad.cpp -I/opt/homebrew/include -L/opt/homebrew/lib -lSDL3 -lcurl -o gamepad
-// Run:    ./gamepad        (from this folder)
+// Build:  make             (from the rover folder)
+// Run:    ./build/gamepad  (from the rover folder)
 //
 // Hold RT and move the left stick to drive. Let go of RT to stop. A switches the lamp.
 // There is no obstacle check: the person holding the controller must watch the rover.
@@ -65,7 +65,7 @@ bool send(const std::string& key, Command command, bool lamp) {
     Reply reply = request("/control", key, json, SEND_TIMEOUT_MS);
     if (reply.status == 200) return true;
     std::cerr << "Command not accepted: "
-              << (reply.status ? reply.body : "no answer from the server. Is ./connect running?") << std::endl;
+              << (reply.status ? reply.body : "no answer from the server. Is ./build/connect running?") << std::endl;
     return false;
 }
 

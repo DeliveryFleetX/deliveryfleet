@@ -7,7 +7,7 @@ Set up, from the `rover` folder:
 
 ```sh
 uv venv --python 3.11 .venv
-uv pip install --python .venv/bin/python -r genie_mlx/requirements.txt
+uv pip install --python .venv/bin/python -r autonomy/genie_mlx/requirements.txt
 ```
 
 `tiny.safetensors` (80 MB) is ignored by git, so copy it here by hand on another computer.
