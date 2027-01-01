@@ -6,3 +6,7 @@ assets/
 
 # GeNIE MLX weights (80 MB), see genie_mlx/README.md
 genie_mlx/*.safetensors
+
+# Built from connect.cpp and gamepad.cpp
+/connect
+/gamepad
