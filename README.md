@@ -10,6 +10,7 @@
 | `rover/` | Earth Rover Mini+의 컨트롤러 운전, GPS 지점 주행, GeNIE 경로 계획 | [rover/README.md](rover/README.md) |
 | `firmware/` | Arduino UNO Q로 보관함 서보모터(SG90) 제어 | [SG90 시험 앱](firmware/container-sg90_servo-test/README.md) |
 | `voice-barista/` | 키오스크 서버 (아직 코드가 없어요) | |
+| `server/` | 서버 (아직 코드가 없어요) | |
 | `docs/` | 설치 방법과 장비 문서 | [터틀봇 설치](docs/setup/turtlebot.md), [장비](docs/devices.md) |
 | `shared/` | 여러 팀이 함께 쓰는 파일 | |
 
