@@ -5,7 +5,7 @@
 **내 담당 폴더와 `docs/`, `shared/`에서는 다른 사람의 승인 없이 직접 PR을 합칠 수 있어요.**
 모든 변경은 PR(변경 사항을 합쳐 달라는 요청)을 거쳐요. `main`에 바로 올릴 수는 없어요.
 
-| 팀원 | `turtlebot/` | `firmware/` | `rover/` | `kiosk-server/` | `docs/` | `shared/` |
+| 팀원 | `turtlebot/` | `firmware/` | `rover/` | `voice-barista/` | `docs/` | `shared/` |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|
 | WhatTheHJ | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ |
 | sonjunho96-03 | ❌ | ✅ | ❌ | ❌ | ✅ | ✅ |

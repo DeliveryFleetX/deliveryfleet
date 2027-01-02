@@ -4,7 +4,7 @@
 /turtlebot/ @DeliveryFleetX/turtlebot-owners
 /firmware/ @DeliveryFleetX/firmware-owners
 /rover/ @DeliveryFleetX/rover-owners
-/kiosk-server/ @DeliveryFleetX/kiosk-server-owners
+/voice-barista/ @DeliveryFleetX/kiosk-server-owners
 /.github/ @DeliveryFleetX/root-maintainers
 /.claude/ @DeliveryFleetX/root-maintainers
 /.gitignore @DeliveryFleetX/root-maintainers
